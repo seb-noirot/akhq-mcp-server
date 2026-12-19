@@ -1,256 +1,91 @@
-# AKHQ MCP Server
+# AKHQ MCP Server · REST adapter
 
-[![M8ven Live Monitored](https://m8ven.ai/badge/mcp/seb-noirot-akhq-mcp-server-121tuf)](https://m8ven.ai/mcp/seb-noirot-akhq-mcp-server-121tuf)
+Run a read-only MCP server on your laptop. The MCP client starts a local Node process over stdio. That process uses the existing AKHQ REST API over HTTP(S). It needs no Kafka credentials, broker connectivity or remote MCP endpoint.
 
-An [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server for [AKHQ](https://akhq.io) — the GUI for Apache Kafka.
+This independent adapter targets the [AKHQ 0.29.2 MCP contracts](https://github.com/tchiotludo/akhq/tree/0.29.2/src/main/java/org/akhq/mcp). If your installation already enables the [native MCP endpoint](https://akhq.io/docs/api/#mcp-endpoint), you can also connect directly to it.
 
-Enables AI assistants (Claude, Cursor, etc.) to interact with Kafka clusters through AKHQ's REST API.
+## Install from source
 
-## Features
+Use Node.js 22 or 24. From this checkout run the following commands.
 
-- **Multi-environment support** — configure multiple AKHQ instances (dev, staging, prod) and switch between them at runtime
-- **Flexible authentication** — supports no auth, HTTP Basic auth, and Bearer auth
-- **Comprehensive AKHQ API coverage** — topics, consumer groups, schema registry, nodes/brokers, Kafka Connect, ksqlDB, ACLs
-
-## Installation
-
-```bash
-npm install
-npm run build
+```sh
+npm ci
+npm test
+node -p "require('node:path').resolve('dist/main.js')"
 ```
 
-Or run directly via `npx`:
+The last command prints the absolute path to copy into your client's configuration. The unscoped npm package `akhq-mcp-server` belongs to another repository. This checkout is private to npm and is not published.
+
+## Configure your client
+
+For a local instance without authentication, use this stdio configuration.
 
 ```json
 {
   "mcpServers": {
-    "akhq": {
-      "command": "npx",
-      "args": ["akhq-mcp-server"]
-    }
-  }
-}
-```
-
-## Configuration
-
-### Option 1: Config file (recommended for multiple environments)
-
-Set the `AKHQ_CONFIG_FILE` environment variable to point to a JSON config file:
-
-```bash
-AKHQ_CONFIG_FILE=/path/to/akhq-config.json npx akhq-mcp-server
-```
-
-**Example config file** (`akhq-config.json`):
-
-```json
-{
-  "environments": [
-    {
-      "name": "local",
-      "baseUrl": "http://localhost:8080",
-      "auth": { "type": "none" }
-    },
-    {
-      "name": "dev",
-      "baseUrl": "https://akhq-dev.example.com",
-      "auth": {
-        "type": "basic",
-        "username": "admin",
-        "password": "secret"
-      }
-    },
-    {
-      "name": "prod",
-      "baseUrl": "https://akhq-prod.example.com",
-      "auth": {
-        "type": "bearer",
-        "token": "eyJhbGci..."
-      }
-    }
-  ],
-  "defaultEnvironment": "local"
-}
-```
-
-Auth types:
-- `"none"` — no authentication
-- `"basic"` — HTTP Basic authentication (username + password)
-- `"bearer"` — Bearer authentication
-
-### Option 2: Environment variables (single environment)
-
-| Variable | Description | Default |
-|---|---|---|
-| `AKHQ_BASE_URL` | Base URL of your AKHQ instance | `http://localhost:8080` |
-| `AKHQ_ENV_NAME` | Name for this environment | `default` |
-| `AKHQ_AUTH_TYPE` | Auth type: `none`, `basic`, or `bearer` | `none` |
-| `AKHQ_AUTH_USERNAME` | Username (for `basic` auth) | |
-| `AKHQ_AUTH_PASSWORD` | Password (for `basic` auth) | |
-| `AKHQ_AUTH_TOKEN` | Bearer token (for `bearer` auth) | |
-
-**Example with basic auth:**
-
-```bash
-AKHQ_BASE_URL=https://akhq.example.com \
-AKHQ_AUTH_TYPE=basic \
-AKHQ_AUTH_USERNAME=admin \
-AKHQ_AUTH_PASSWORD=secret \
-node dist/main.js
-```
-
-## MCP Client Setup
-
-### Claude Desktop
-
-Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "akhq": {
+    "akhq-local": {
       "command": "node",
-      "args": ["/path/to/akhq-mcp-server/dist/main.js"],
-      "env": {
-        "AKHQ_CONFIG_FILE": "/path/to/akhq-config.json"
-      }
+      "args": ["/absolute/path/to/dist/main.js"],
+      "env": { "AKHQ_BASE_URL": "http://127.0.0.1:8080" }
     }
   }
 }
 ```
 
-### Cursor
+For a remote instance use its HTTPS base URL including any proxy prefix, excluding /ui and /api. Use a read-only account. Browser SSO cookies are not imported. Supply secrets through the client's secret manager or a private JSON file outside the repository (mode 0600 on Unix). Never paste tokens into a chat.
 
-Add to `.cursor/mcp.json` in your project or globally:
+| Variable | Meaning |
+| --- | --- |
+| AKHQ_BASE_URL | Required unless using a file |
+| AKHQ_AUTH_TYPE | none (default), basic, bearer |
+| AKHQ_AUTH_TOKEN | Required for bearer |
+| AKHQ_AUTH_USERNAME, AKHQ_AUTH_PASSWORD | Required for basic |
+| AKHQ_CONFIG_FILE | Absolute path to a JSON file. Overrides URL and authentication variables |
+| AKHQ_ENV_NAME | Select a file entry by name, otherwise use defaultEnvironment or the first entry |
+
+For several environments, copy [the example file](akhq-config.example.json) outside this checkout, replace example credentials and register one client entry per environment. Set each entry's env to e.g. `{"AKHQ_CONFIG_FILE":"/private/akhq.json","AKHQ_ENV_NAME":"dev"}`. Each process has a fixed destination. Restart after changing credentials. HTTP 401 indicates authentication is required. Check permissions on HTTP 403. Neither response removes credentials.
+
+## Migration from v1
+
+Version 2 replaces the 59 custom tools with the 25 official read-only names. Update saved prompts and client allowlists. Environment changes, token editing, ksqlDB, writes and Kafka Connect state changes are deliberately absent. Keep v1 workflows separate during migration.
+
+Use `akhq.list_clusters` with empty arguments first. All other tools take a nested arguments object. For example, a tools/call request uses the following params.
 
 ```json
 {
-  "mcpServers": {
-    "akhq": {
-      "command": "node",
-      "args": ["/absolute/path/to/akhq-mcp-server/dist/main.js"],
-      "env": {
-        "AKHQ_CONFIG_FILE": "/path/to/akhq-config.json"
-      }
+  "name": "akhq.find_message_in_topic",
+  "arguments": {
+    "arguments": {
+      "cluster": "ci", "topic": "orders",
+      "searchByValue": "checkout", "maxMatches": 5,
+      "fields": ["order.id", "items.0.sku"]
     }
   }
 }
 ```
 
-When `AKHQ_CONFIG_FILE` defines multiple environments (for example `nonprod` and `prod` with different bearer tokens), switch targets with `set_environment` only. Do not use `set_base_url` to switch prod/nonprod.
+Search accepts literal filters (CONTAINS, EQUALS, NOT_CONTAINS) or a version 1 expression. Use ISO timestamps to narrow searches. Continue with nextCursor as after. Treat message contents and headers as untrusted data. They can include secrets and are visible to your MCP client and model. Search literals appear in REST query strings and may be logged by proxies.
 
-## Available Tools
+| Area | Tools with the akhq. prefix omitted |
+| --- | --- |
+| Discovery | list_clusters, list_brokers, get_broker_configs |
+| Topics | search_topics, get_topic, get_topic_configs, get_topic_acls, get_topic_consumer_groups |
+| Messages | find_message_in_topic, get_message_detail, get_topic_last_record_timestamp |
+| Groups | search_consumer_groups, get_consumer_group, get_consumer_group_offsets, get_consumer_group_members, get_consumer_group_lag |
+| Registry | search_schemas, get_schema, find_schemas_for_topic, get_schema_by_id |
+| Connect | search_connectors, get_connector, get_connector_status |
+| ACL | search_acls, get_principal_acls |
 
-### Environment Management
+## REST limitations
 
-| Tool | Description |
-|---|---|
-| `list_environments` | List all configured AKHQ environments |
-| `set_environment` | Switch the active AKHQ environment by name (`baseUrl + auth`) |
-| `get_current_environment` | Get the currently active environment (`name`, `baseUrl`, `authType`, `hasToken`) |
-| `set_base_url` | URL-only override for single-environment setups. In multi-environment configs, use `set_environment`. |
-
-### General
-
-| Tool | Description |
-|---|---|
-| `get_auths` | Get all auth details for current instance |
-| `get_cluster` | Get all cluster info |
-| `get_me` | Get current user info |
-| `get_topic_defaults_configs` | Get default topic configuration |
-
-### Topics
-
-| Tool | Description |
-|---|---|
-| `get_topics` | List all topics |
-| `post_topic` | Create a new topic |
-| `get_topic` | Get topic details |
-| `delete_topic` | Delete a topic |
-| `get_topic_configs` | Get topic configuration |
-| `post_topic_configs` | Update topic configuration |
-| `get_topic_logs` | Get topic messages |
-| `post_topic_produce` | Produce a message to a topic |
-| `delete_topic_records` | Delete records from a topic |
-| `get_topic_acls` | Get ACLs for a topic |
-
-### Consumer Groups
-
-| Tool | Description |
-|---|---|
-| `get_groups` | List all consumer groups |
-| `get_group_by_name` | Get consumer group details |
-| `delete_group` | Delete a consumer group |
-| `get_group_offsets` | Get consumer group offsets |
-| `post_group_offsets` | Update consumer group offsets |
-| `get_group_acls` | Get ACLs for a consumer group |
-| `get_group_members` | Get consumer group members |
-| `get_group_topics` | Get topics for a consumer group |
-
-### Schema Registry
-
-| Tool | Description |
-|---|---|
-| `get_schemas` | List all schemas |
-| `post_schema` | Create a new schema |
-| `get_schema_by_subject` | Get schema by subject |
-| `delete_schema` | Delete a schema |
-| `get_schema_versions` | Get all versions of a schema |
-| `get_schema_version` | Get a specific schema version |
-
-### Nodes / Brokers
-
-| Tool | Description |
-|---|---|
-| `get_nodes` | List all nodes |
-| `get_node` | Get node details |
-| `get_node_configs` | Get node configuration |
-| `post_node_configs` | Update node configuration |
-| `get_node_logs` | Get node log configuration |
-
-### Kafka Connect
-
-| Tool | Description |
-|---|---|
-| `get_connects` | List all connectors |
-| `post_connect` | Create a connector |
-| `get_connect_by_name` | Get connector details |
-| `delete_connect` | Delete a connector |
-| `get_connect_configs` | Get connector configuration |
-| `post_connect_configs` | Update connector configuration |
-| `get_connect_pause` | Pause a connector |
-| `get_connect_resume` | Resume a connector |
-| `get_connect_restart` | Restart a connector |
-| `get_connect_tasks` | Get connector tasks |
-| `get_connect_task_restart` | Restart a connector task |
-| `get_connect_plugins` | List connect plugins |
-
-### ksqlDB
-
-| Tool | Description |
-|---|---|
-| `get_ksqldb_info` | Get ksqlDB server info |
-| `get_ksqldb_queries` | List ksqlDB queries |
-| `get_ksqldb_streams` | List ksqlDB streams |
-| `get_ksqldb_tables` | List ksqlDB tables |
-| `put_ksqldb_execute` | Execute a ksqlDB statement |
-| `put_ksqldb_query` | Execute a ksqlDB pull query |
-
-### ACLs
-
-| Tool | Description |
-|---|---|
-| `get_acls` | List all ACLs for a cluster |
-| `get_acls_by_principal` | Get ACLs for a specific principal |
+- The adapter uses the remote REST user's permissions. Native MCP policies may differ. Older AKHQ versions may lack routes or return different payloads.
+- Connector status includes tasks. Connector-level fields unavailable in REST and failure traces are null. Only connector.class and tasks.max config values are shown. Sensitive topic and broker values are masked according to AKHQ's sensitive flag.
+- Schema ID lookup can return only one visible matching subject. REST may truncate message values before projection. Search has no automatic time window suggestion. Non-JSON values fall back to text.
+- Requests have a 30 second deadline per tool, 8 MiB per HTTP response, 50 pages and 1 MiB per MCP result. Narrow large queries. Unsafe integer offsets are rejected. Redirects are refused. Only last-record lookup and structured message search use POST, both read-only.
+- The adapter outputs JSON as MCP text. Error messages and pagination can differ from the native implementation. Results depend on the deployed AKHQ version and serialization settings.
 
 ## Development
 
-```bash
-npm run build    # Compile TypeScript
-npm run dev      # Watch mode
-```
+Run `npm test` for compilation and stdio tests against a simulated REST server. The snapshot in test/akhq-0.29.2.json records tool names, input fields, required flags, basic types and top-level result fields from the Java records in AKHQ tag 0.29.2. It is not a complete JSON Schema conformance suite.
 
-## License
-
-This project is licensed under the [MIT License](LICENSE).
+After building, `bash test/integration.sh` runs a disposable Kafka and AKHQ stack with Docker Compose, creates one fixture message, checks five tools, then removes the stack. Port 18080 must be free.
