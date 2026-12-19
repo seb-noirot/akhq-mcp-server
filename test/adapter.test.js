@@ -174,6 +174,11 @@ const call = (id, args) =>
     name: "akhq." + id,
     arguments: args ? { arguments: args } : {},
   });
+test("MCP reports the version from the installed package", () => {
+  const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url)));
+  assert.equal(client.getServerVersion().version, pkg.version);
+});
+
 test("discover the official 0.29.2 read-only surface over stdio", async () => {
   const { tools } = await client.listTools();
   assert.deepEqual(
