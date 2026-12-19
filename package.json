@@ -1,10 +1,8 @@
 {
   "name": "@seb-noirot/akhq-mcp-server",
   "version": "2.0.0",
-  "private": true,
   "description": "Local read-only MCP adapter for AKHQ REST",
   "type": "module",
-  "repository": "github:seb-noirot/akhq-mcp-server",
   "license": "MIT",
   "bin": {
     "akhq-mcp-server": "dist/main.js"
@@ -29,7 +27,15 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.1",
-    "typescript": "^5.8.3",
-    "prettier": "^3.5.3"
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.3"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/seb-noirot/akhq-mcp-server.git"
   }
 }
