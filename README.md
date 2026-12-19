@@ -14,7 +14,7 @@ npm test
 node -p "require('node:path').resolve('dist/main.js')"
 ```
 
-The last command prints the absolute path to copy into your client's configuration. The unscoped npm package `akhq-mcp-server` belongs to another repository. This checkout is private to npm and is not published.
+The last command prints the absolute path to copy into your client's configuration. The unscoped npm package `akhq-mcp-server` belongs to another repository. Use the scoped name below only after verifying its first release on npm.
 
 ## Configure your client
 
@@ -89,3 +89,35 @@ Search accepts literal filters (CONTAINS, EQUALS, NOT_CONTAINS) or a version 1 e
 Run `npm test` for compilation and stdio tests against a simulated REST server. The snapshot in test/akhq-0.29.2.json records tool names, input fields, required flags, basic types and top-level result fields from the Java records in AKHQ tag 0.29.2. It is not a complete JSON Schema conformance suite.
 
 After building, `bash test/integration.sh` runs a disposable Kafka and AKHQ stack with Docker Compose, creates one fixture message, checks five tools, then removes the stack. Port 18080 must be free.
+
+## npm releases
+
+After the first public release, replace the local command and arguments with the following client settings. Keep the same environment variables. Pin a reviewed version.
+
+```json
+{
+  "command": "npx",
+  "args": ["--yes", "@seb-noirot/akhq-mcp-server@2.0.0"]
+}
+```
+
+### First publication
+
+The owner of the npm scope signs in with two-factor authentication. In a clean checkout of the reviewed main commit, run the following commands on a trusted machine.
+
+```sh
+npm ci
+npm test
+npm pack
+npm login
+npm whoami
+npm publish ./seb-noirot-akhq-mcp-server-2.0.0.tgz --access public
+```
+
+Verify the account before publishing. Never put credentials in the repository. This manual upload publishes 2.0.0. Do not publish a duplicate GitHub release for this version.
+
+### Subsequent versions
+
+In the npm package settings, configure a GitHub Actions [trusted publisher](https://docs.npmjs.com/trusted-publishers/) for owner `seb-noirot`, repository `akhq-mcp-server`, workflow filename `publish.yml`, no environment, with direct npm publishing enabled. Configure it shortly before the first automated release because unused configurations expire after two days. No npm token is needed in GitHub.
+
+Update package.json, package-lock.json and the MCP server version together on main. Publish a stable GitHub release tagged `vX.Y.Z` at that commit. The workflow checks the tag and main history, runs unit and integration tests, then publishes the built archive with provenance in a separate job. Prereleases and ordinary pushes do not publish.
