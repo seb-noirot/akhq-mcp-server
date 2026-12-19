@@ -1,94 +1,94 @@
-import { readFileSync } from 'fs';
-import { z } from 'zod';
+import { readFileSync } from "node:fs";
+import { z } from "zod";
 
-export const AuthConfigSchema = z.discriminatedUnion('type', [
-  z.object({
-    type: z.literal('none'),
-  }),
-  z.object({
-    type: z.literal('basic'),
-    username: z.string(),
-    password: z.string(),
-  }),
-  z.object({
-    type: z.literal('bearer'),
-    token: z.string().optional(),
-  }),
+const nonempty = z.string().min(1);
+const auth = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("none") }).strict(),
+  z
+    .object({
+      type: z.literal("basic"),
+      username: nonempty,
+      password: nonempty,
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("bearer"),
+      token: z
+        .string()
+        .trim()
+        .min(1)
+        .regex(/^[!-~]+$/),
+    })
+    .strict(),
 ]);
+const environment = z
+  .object({
+    name: nonempty,
+    baseUrl: z.string().url(),
+    auth: auth.default({ type: "none" }),
+  })
+  .strict();
+export type Environment = z.infer<typeof environment>;
 
-export type AuthConfig = z.infer<typeof AuthConfigSchema>;
-
-export const EnvironmentSchema = z.object({
-  name: z.string(),
-  baseUrl: z.string().url(),
-  auth: AuthConfigSchema.default({ type: 'none' }),
-});
-
-export type Environment = z.infer<typeof EnvironmentSchema>;
-
-export const ConfigSchema = z.object({
-  environments: z.array(EnvironmentSchema).min(1),
-  defaultEnvironment: z.string().optional(),
-});
-
-export type Config = z.infer<typeof ConfigSchema>;
-
-function loadConfigFromEnvVars(): Config | null {
-  const baseUrl = process.env.AKHQ_BASE_URL;
-  if (!baseUrl) return null;
-
-  const authType = (process.env.AKHQ_AUTH_TYPE ?? 'none') as 'none' | 'basic' | 'bearer';
-  let auth: AuthConfig;
-
-  if (authType === 'basic') {
-    const username = process.env.AKHQ_AUTH_USERNAME ?? '';
-    const password = process.env.AKHQ_AUTH_PASSWORD ?? '';
-    auth = { type: 'basic', username, password };
-  } else if (authType === 'bearer') {
-    const token = process.env.AKHQ_AUTH_TOKEN ?? '';
-    auth = { type: 'bearer', token };
+export function loadConfig(e = process.env): Environment {
+  const name = e.AKHQ_ENV_NAME;
+  let env: Environment;
+  if (e.AKHQ_CONFIG_FILE) {
+    const file = z
+      .object({
+        environments: z.array(environment).min(1),
+        defaultEnvironment: nonempty.optional(),
+      })
+      .strict()
+      .parse(JSON.parse(readFileSync(e.AKHQ_CONFIG_FILE, "utf8")));
+    const names = new Set(file.environments.map((x) => x.name));
+    if (
+      names.size !== file.environments.length ||
+      (file.defaultEnvironment && !names.has(file.defaultEnvironment))
+    )
+      throw Error("Invalid environment list");
+    const selected = file.environments.find(
+      (x) =>
+        x.name ===
+        (name ?? file.defaultEnvironment ?? file.environments[0].name),
+    );
+    if (!selected) throw Error("Unknown environment");
+    env = selected;
   } else {
-    auth = { type: 'none' };
+    const type = e.AKHQ_AUTH_TYPE ?? "none";
+    if (
+      (type !== "bearer" && e.AKHQ_AUTH_TOKEN) ||
+      (type !== "basic" && (e.AKHQ_AUTH_PASSWORD || e.AKHQ_AUTH_USERNAME))
+    )
+      throw Error("Inconsistent credentials");
+    env = environment.parse({
+      name: name ?? "default",
+      baseUrl: e.AKHQ_BASE_URL,
+      auth:
+        type === "basic"
+          ? {
+              type,
+              username: e.AKHQ_AUTH_USERNAME,
+              password: e.AKHQ_AUTH_PASSWORD,
+            }
+          : type === "bearer"
+            ? { type, token: e.AKHQ_AUTH_TOKEN }
+            : { type },
+    });
   }
-
-  return {
-    environments: [
-      {
-        name: process.env.AKHQ_ENV_NAME ?? 'default',
-        baseUrl,
-        auth,
-      },
-    ],
-    defaultEnvironment: process.env.AKHQ_ENV_NAME ?? 'default',
-  };
-}
-
-function loadConfigFromFile(path: string): Config {
-  const raw = readFileSync(path, 'utf-8');
-  const json = JSON.parse(raw);
-  return ConfigSchema.parse(json);
-}
-
-export function loadConfig(): Config {
-  const configFilePath = process.env.AKHQ_CONFIG_FILE;
-  if (configFilePath) {
-    return loadConfigFromFile(configFilePath);
-  }
-
-  const envConfig = loadConfigFromEnvVars();
-  if (envConfig) {
-    return envConfig;
-  }
-
-  // Default fallback for local development
-  return {
-    environments: [
-      {
-        name: 'local',
-        baseUrl: 'http://localhost:8080',
-        auth: { type: 'none' },
-      },
-    ],
-    defaultEnvironment: 'local',
-  };
+  const u = new URL(env.baseUrl);
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname);
+  if (
+    u.username ||
+    u.password ||
+    u.search ||
+    u.hash ||
+    !(
+      u.protocol === "https:" ||
+      (u.protocol === "http:" && (local || env.auth.type === "none"))
+    )
+  )
+    throw Error("Invalid AKHQ URL");
+  return { ...env, baseUrl: u.href.replace(/\/+$/, "") };
 }

@@ -1,0 +1,362 @@
+{
+  "find_message_in_topic": {
+    "inputs": {
+      "after": ["string", false],
+      "cluster": ["string", true],
+      "endTimestamp": ["string", false],
+      "expression": ["object", false],
+      "fields": ["array", false],
+      "maxMatches": ["integer", false],
+      "partition": ["integer", false],
+      "searchByHeaderKey": ["string", false],
+      "searchByHeaderKeyMatchType": ["string", false],
+      "searchByHeaderValue": ["string", false],
+      "searchByHeaderValueMatchType": ["string", false],
+      "searchByKey": ["string", false],
+      "searchByKeyMatchType": ["string", false],
+      "searchByValue": ["string", false],
+      "searchByValueMatchType": ["string", false],
+      "timestamp": ["string", false],
+      "topic": ["string", true]
+    },
+    "outputs": [
+      "found",
+      "topic",
+      "matchCount",
+      "hasMore",
+      "nextCursor",
+      "messages",
+      "message",
+      "timeWindowSuggestion"
+    ]
+  },
+  "find_schemas_for_topic": {
+    "inputs": {
+      "cluster": ["string", true],
+      "topic": ["string", true]
+    },
+    "outputs": [
+      "cluster",
+      "topic",
+      "keySchema",
+      "valueSchema",
+      "otherSubjects",
+      "message"
+    ]
+  },
+  "get_broker_configs": {
+    "inputs": {
+      "brokerId": ["integer", true],
+      "cluster": ["string", true],
+      "maxResults": ["integer", false],
+      "onlyOverridden": ["boolean", false],
+      "search": ["string", false]
+    },
+    "outputs": [
+      "cluster",
+      "resourceType",
+      "resource",
+      "totalConfigs",
+      "truncated",
+      "configs",
+      "message"
+    ]
+  },
+  "get_connector": {
+    "inputs": {
+      "cluster": ["string", true],
+      "connect": ["string", true],
+      "name": ["string", true]
+    },
+    "outputs": [
+      "cluster",
+      "connect",
+      "name",
+      "type",
+      "connectorClass",
+      "taskCount",
+      "configs"
+    ]
+  },
+  "get_connector_status": {
+    "inputs": {
+      "cluster": ["string", true],
+      "connect": ["string", true],
+      "name": ["string", true]
+    },
+    "outputs": [
+      "cluster",
+      "connect",
+      "name",
+      "state",
+      "workerId",
+      "trace",
+      "tasks"
+    ]
+  },
+  "get_consumer_group": {
+    "inputs": {
+      "cluster": ["string", true],
+      "group": ["string", true]
+    },
+    "outputs": [
+      "cluster",
+      "id",
+      "simpleConsumerGroup",
+      "state",
+      "partitionAssignor",
+      "coordinator",
+      "memberCount",
+      "totalLag",
+      "topics"
+    ]
+  },
+  "get_consumer_group_lag": {
+    "inputs": {
+      "cluster": ["string", true],
+      "group": ["string", true],
+      "maxResults": ["integer", false],
+      "topic": ["string", false]
+    },
+    "outputs": [
+      "cluster",
+      "group",
+      "state",
+      "totalLag",
+      "topics",
+      "totalLaggingPartitions",
+      "truncated",
+      "partitions",
+      "message"
+    ]
+  },
+  "get_consumer_group_members": {
+    "inputs": {
+      "cluster": ["string", true],
+      "group": ["string", true],
+      "maxResults": ["integer", false]
+    },
+    "outputs": [
+      "cluster",
+      "group",
+      "totalMembers",
+      "truncated",
+      "members",
+      "message"
+    ]
+  },
+  "get_consumer_group_offsets": {
+    "inputs": {
+      "cluster": ["string", true],
+      "group": ["string", true],
+      "maxResults": ["integer", false],
+      "topic": ["string", false]
+    },
+    "outputs": [
+      "cluster",
+      "group",
+      "totalOffsets",
+      "truncated",
+      "offsets",
+      "message"
+    ]
+  },
+  "get_message_detail": {
+    "inputs": {
+      "cluster": ["string", true],
+      "offset": ["integer", true],
+      "partition": ["integer", true],
+      "topic": ["string", true]
+    },
+    "outputs": [
+      "found",
+      "topic",
+      "partition",
+      "offset",
+      "timestamp",
+      "key",
+      "value",
+      "headers",
+      "message"
+    ]
+  },
+  "get_principal_acls": {
+    "inputs": {
+      "cluster": ["string", true],
+      "maxResults": ["integer", false],
+      "principal": ["string", true],
+      "resourceType": ["string", false]
+    },
+    "outputs": [
+      "cluster",
+      "principal",
+      "totalAcls",
+      "truncated",
+      "acls",
+      "message"
+    ]
+  },
+  "get_schema": {
+    "inputs": {
+      "cluster": ["string", true],
+      "subject": ["string", true],
+      "version": ["integer", false]
+    },
+    "outputs": [
+      "cluster",
+      "subject",
+      "id",
+      "version",
+      "versions",
+      "schemaType",
+      "compatibilityLevel",
+      "schema",
+      "schemaTruncated",
+      "references",
+      "error"
+    ]
+  },
+  "get_schema_by_id": {
+    "inputs": {
+      "cluster": ["string", true],
+      "id": ["integer", true],
+      "topic": ["string", false]
+    },
+    "outputs": ["cluster", "id", "subjects", "schema", "message"]
+  },
+  "get_topic": {
+    "inputs": {
+      "cluster": ["string", true],
+      "maxResults": ["integer", false],
+      "topic": ["string", true]
+    },
+    "outputs": [
+      "cluster",
+      "name",
+      "internal",
+      "partitionCount",
+      "replicationFactor",
+      "underReplicatedPartitions",
+      "totalRecords",
+      "sizeBytes",
+      "truncated",
+      "partitions",
+      "message"
+    ]
+  },
+  "get_topic_acls": {
+    "inputs": {
+      "cluster": ["string", true],
+      "maxResults": ["integer", false],
+      "topic": ["string", true]
+    },
+    "outputs": [
+      "cluster",
+      "topic",
+      "totalMatches",
+      "truncated",
+      "principals",
+      "message"
+    ]
+  },
+  "get_topic_configs": {
+    "inputs": {
+      "cluster": ["string", true],
+      "maxResults": ["integer", false],
+      "onlyOverridden": ["boolean", false],
+      "search": ["string", false],
+      "topic": ["string", true]
+    },
+    "outputs": [
+      "cluster",
+      "resourceType",
+      "resource",
+      "totalConfigs",
+      "truncated",
+      "configs",
+      "message"
+    ]
+  },
+  "get_topic_consumer_groups": {
+    "inputs": {
+      "cluster": ["string", true],
+      "maxResults": ["integer", false],
+      "onlyActive": ["boolean", false],
+      "topic": ["string", true]
+    },
+    "outputs": [
+      "cluster",
+      "topic",
+      "totalMatches",
+      "truncated",
+      "groups",
+      "message"
+    ]
+  },
+  "get_topic_last_record_timestamp": {
+    "inputs": {
+      "cluster": ["string", true],
+      "topic": ["string", true]
+    },
+    "outputs": ["found", "topic", "timestamp", "message"]
+  },
+  "list_brokers": {
+    "inputs": {
+      "cluster": ["string", true]
+    },
+    "outputs": ["cluster", "clusterId", "controllerId", "brokers", "message"]
+  },
+  "list_clusters": {
+    "inputs": {},
+    "outputs": ["clusters", "message"]
+  },
+  "search_acls": {
+    "inputs": {
+      "cluster": ["string", true],
+      "maxResults": ["integer", false],
+      "search": ["string", false]
+    },
+    "outputs": ["cluster", "totalMatches", "truncated", "principals", "message"]
+  },
+  "search_connectors": {
+    "inputs": {
+      "cluster": ["string", true],
+      "connect": ["string", true],
+      "maxResults": ["integer", false],
+      "search": ["string", false],
+      "status": ["string", false]
+    },
+    "outputs": [
+      "cluster",
+      "connect",
+      "totalMatches",
+      "truncated",
+      "connectors",
+      "message"
+    ]
+  },
+  "search_consumer_groups": {
+    "inputs": {
+      "cluster": ["string", true],
+      "maxResults": ["integer", false],
+      "search": ["string", false]
+    },
+    "outputs": ["cluster", "totalMatches", "truncated", "groups", "message"]
+  },
+  "search_schemas": {
+    "inputs": {
+      "cluster": ["string", true],
+      "maxResults": ["integer", false],
+      "search": ["string", false]
+    },
+    "outputs": ["cluster", "totalMatches", "truncated", "subjects", "message"]
+  },
+  "search_topics": {
+    "inputs": {
+      "cluster": ["string", true],
+      "maxResults": ["integer", false],
+      "search": ["string", false]
+    },
+    "outputs": ["cluster", "totalMatches", "truncated", "topics", "message"]
+  }
+}

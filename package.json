@@ -1,42 +1,35 @@
 {
-  "name": "akhq-mcp-server",
-  "version": "1.0.0",
-  "description": "Model Context Protocol (MCP) server for AKHQ - GUI for Apache Kafka with multi-environment support",
-  "main": "dist/main.js",
+  "name": "@seb-noirot/akhq-mcp-server",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Local read-only MCP adapter for AKHQ REST",
   "type": "module",
+  "repository": "github:seb-noirot/akhq-mcp-server",
+  "license": "MIT",
   "bin": {
-    "akhq-mcp-server": "./dist/main.js"
+    "akhq-mcp-server": "dist/main.js"
   },
   "files": [
     "dist",
-    "README.md"
+    "akhq-config.example.json"
   ],
-  "scripts": {
-    "build": "tsc && shx chmod +x dist/*.js",
-    "start": "node dist/main.js",
-    "dev": "tsc --watch",
-    "test:contracts": "node --test dist/main.test.js",
-    "test:hints": "node dist/validate-hints.js",
-    "test": "npm run test:contracts && npm run test:hints"
-  },
-  "keywords": [
-    "kafka",
-    "akhq",
-    "mcp",
-    "model-context-protocol",
-    "kafka-gui"
-  ],
-  "license": "MIT",
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.9.0",
-    "zod": "^3.24.2"
-  },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc && node -e \"require('node:fs').chmodSync('dist/main.js',0o755)\"",
+    "start": "node dist/main.js",
+    "prepack": "npm run build",
+    "test": "npm run build && node --test test/*.test.js",
+    "format": "prettier --write src test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.30.0",
+    "zod": "3.25.76"
   },
   "devDependencies": {
     "@types/node": "^22.20.1",
-    "shx": "^0.4.0",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "prettier": "^3.5.3"
   }
 }

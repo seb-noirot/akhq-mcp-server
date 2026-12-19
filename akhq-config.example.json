@@ -1,34 +1,11 @@
 {
+  "defaultEnvironment": "local",
   "environments": [
-    {
-      "name": "local",
-      "baseUrl": "http://localhost:8080",
-      "auth": { "type": "none" }
-    },
+    { "name": "local", "baseUrl": "http://127.0.0.1:8080" },
     {
       "name": "dev",
       "baseUrl": "https://akhq-dev.example.com",
-      "auth": {
-        "type": "basic",
-        "username": "admin",
-        "password": "changeme"
-      }
-    },
-    {
-      "name": "prod",
-      "baseUrl": "https://akhq-prod.example.com",
-      "auth": {
-        "type": "bearer",
-        "token": "YOUR_INITIAL_TOKEN_HERE"
-      }
-    },
-    {
-      "name": "staging",
-      "baseUrl": "https://akhq-staging.example.com",
-      "auth": {
-        "type": "bearer"
-      }
+      "auth": { "type": "bearer", "token": "REPLACE_ME" }
     }
-  ],
-  "defaultEnvironment": "local"
+  ]
 }
